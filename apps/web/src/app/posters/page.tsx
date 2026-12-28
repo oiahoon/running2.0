@@ -1,13 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Image from 'next/image'
 import { type RouteActivity, routeActivityEffort, useRouteActivities } from '@/lib/hooks/useActivities'
 import { RouteGlyph } from '@/components/routes'
 import { calculateRouteFingerprint } from '@/lib/routes'
 import { useI18n } from '@/lib/i18n'
-import { runner } from '@/lib/runnerMuses'
-import { RunnerRelay } from '@/components/RunnerRelay'
+import { RunnerIllustration } from '@/components/RunnerIllustration'
 import { formatDuration } from '@/lib/database/models/Activity'
 
 type PosterMode = 'month' | 'week'
@@ -37,16 +35,6 @@ function formatPeriodLabel(key: string, mode: PosterMode, dateLocale: string, t:
   return parsed.toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })
 }
 
-function isWalkLikePeriod(items: RouteActivity[], averageSpeedMetersPerSecond: number) {
-  const walkLikeCount = items.filter((activity) => {
-    const type = String(activity.type || '').toLowerCase()
-    return type.includes('walk') || type.includes('hike')
-  }).length
-
-  if (walkLikeCount >= Math.ceil(items.length / 2)) return true
-  return averageSpeedMetersPerSecond > 0 && averageSpeedMetersPerSecond < 2.35
-}
-
 export default function PostersPage() {
   const { t, dateLocale } = useI18n()
   const [mode, setMode] = useState<PosterMode>('month')
@@ -66,13 +54,11 @@ export default function PostersPage() {
       .map(([key, items]) => {
         const meters = items.reduce((sum, item) => sum + (item.distance ?? 0), 0)
         const seconds = items.reduce((sum, item) => sum + (item.moving_time ?? 0), 0)
-        const speed = seconds ? meters / seconds : items[0].average_speed ?? 0
-        const background = isWalkLikePeriod(items, speed) ? runner.wave : runner.run
         const shapes = items.map(item => ({ encodedPolyline: item.summary_polyline ?? undefined }))
         const fingerprints = shapes.map(shape => calculateRouteFingerprint(shape)).filter(Boolean)
         const complexity = fingerprints.reduce((sum, fp) => sum + (fp?.complexity ?? 0), 0)
         return {
-          key, meters, seconds, background, count: items.length,
+          key, meters, seconds, count: items.length,
           score: Math.round(100 * complexity / Math.max(fingerprints.length, 1)),
           shape: shapes[0], ghosts: shapes.slice(1, 7), effort: routeActivityEffort(items[0]),
         }
@@ -88,7 +74,7 @@ export default function PostersPage() {
             <h1 className="section-title mt-2 text-[clamp(1.125rem,5.6vw,1.5rem)] sm:text-3xl lg:text-4xl">{t('posters.title')}</h1>
             <p className="section-subtitle">{t('posters.copy')}</p>
           </div>
-          <div className="sm:row-span-2"><RunnerRelay /></div>
+          <div className="sm:row-span-2"><RunnerIllustration /></div>
           <div className="col-span-2 flex gap-2 sm:col-span-1">
             {(['month', 'week'] as const).map(option => (
               <button key={option} aria-pressed={mode === option} onClick={() => setMode(option)}
@@ -117,14 +103,15 @@ export default function PostersPage() {
               <div className="route-atlas-label">RUN2 / {mode === 'month' ? t('posters.monthlyPoster') : t('posters.weeklyPoster')}</div>
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{label}</h2>
-                <span className="text-sm font-semibold text-[var(--route-green)]">{t('posters.routes', { count: period.count })}</span>
+                <span className="text-sm font-semibold text-[var(--route-green)]">
+                  {period.count === 1 ? t('posters.oneRoute') : t('posters.routes', { count: period.count })}
+                </span>
               </div>
               <div className="relative mt-5 aspect-[320/220] overflow-hidden rounded-xl bg-[var(--route-canvas)]">
                 <RouteGlyph route={period.shape} ghostRoutes={period.ghosts} effort={period.effort}
                   padding={30} strokeWidth={4} maxPoints={360} animate={false}
                   label={t('posters.routePosterLabel', { period: label })} />
-                <Image unoptimized src={period.background} alt="" width={720} height={960} loading="lazy"
-                  className="pointer-events-none absolute bottom-2 right-1 h-[44%] w-auto object-contain opacity-[0.16] dark:opacity-20" />
+                <RunnerIllustration watermark />
               </div>
               <dl className="relative mt-5 grid grid-cols-[1fr_1fr_auto] gap-2 leading-snug">
                 {metrics.map(([title, value]) => (

@@ -9,7 +9,8 @@ import { portrait, ponytail } from './runner-cels.mjs'
 const web = fileURLToPath(new URL('../apps/web/', import.meta.url))
 const sharp = createRequire(join(web, 'package.json'))('sharp')
 const folder = process.argv[2]
-const dest = join(web, 'public/assets/runners/motion')
+// Offline study only. Keep generated motion assets out of the static site.
+const dest = join(web, '../../output/sora-cel/motion')
 const necks = JSON.parse(await readFile(join(folder, 'anchors.json'), 'utf8'))
 const details = [], ties = []
 function head(x, y, expression) {
@@ -52,4 +53,4 @@ for (const [file, body, face, hair] of [['run', 9, 37, 77], ['wave', 36, 73, 75]
     detail(hair, x+tx, y+ty), { input: bodies[body], left: 0, top: 0 }, detail(face,x,y),
   ])
 }
-await writeFile(join(web, 'src/lib/runnerAnchors.json'), JSON.stringify({ necks, ties }) + '\n')
+await writeFile(join(dest, 'runnerAnchors.json'), JSON.stringify({ necks, ties }) + '\n')

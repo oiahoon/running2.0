@@ -29,7 +29,7 @@ Recent commits show the project is past the old cyberpunk/mock-data phase:
 Working:
 - Dashboard reads real stats/recent activities.
 - Dashboard hero slogan and core UI copy support English, Simplified Chinese, and Japanese.
-- Dashboard and posters can place generated transparent runner characters without using real athlete photos; use `apps/web/src/lib/runnerMuses.ts` as the placement registry and keep route/poster data readable.
+- Dashboard and posters share one static illustration of Sora via `RunnerIllustration.tsx`.
 - Activities page reads real data with search/filter/pagination.
 - Stats page reads real yearly analytics.
 - Map page preserves map and static route gallery workflows.

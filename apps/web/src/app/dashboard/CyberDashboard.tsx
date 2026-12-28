@@ -9,7 +9,7 @@ import {
 } from '@heroicons/react/24/outline'
 import type { DashboardData, DashboardRoute } from '@/app/api/dashboard/route'
 import { RouteGlyph } from '@/components/routes'
-import { RunnerRelay } from '@/components/RunnerRelay'
+import { RunnerIllustration } from '@/components/RunnerIllustration'
 import { formatDuration, formatPace } from '@/lib/database/models/Activity'
 import { activityLabel, useI18n } from '@/lib/i18n'
 import { getEffortColor } from '@/lib/routes'
@@ -174,7 +174,7 @@ export function CyberDashboard() {
             <div className="route-atlas-label text-[var(--route-green)]">{t('dashboard.overview', { year: data?.summary.year ?? year })}</div>
             <h1 className={styles.headline}>{headline.map((line) => <span key={line}>{line}</span>)}</h1>
           </div>
-          <RunnerRelay />
+          <RunnerIllustration />
         </div>
         {data ? <AnnualTotals summary={data.summary} /> : <div className={styles.metrics} aria-hidden="true" />}
         <section id="route-preview" ref={preview} tabIndex={-1} aria-label={t('dashboard.routeColumn')}

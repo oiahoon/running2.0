@@ -21,12 +21,12 @@
   text-wrap: balance;
 }
 .headline:is(:lang(zh), :lang(ja)) {
-  font-size: clamp(1.125rem, 7.3cqi, 2.6rem);
+  font-size: clamp(1.125rem, 6.95cqi, 2.6rem);
   letter-spacing: -.018em;
   line-height: 1.32;
   line-break: strict;
 }
-.headline:lang(ja) { font-size: clamp(1.0625rem, 6.5cqi, 2.6rem); }
+.headline:lang(ja) { font-size: clamp(1.0625rem, 6.25cqi, 2.6rem); }
 .headline span { display: block; }
 .metrics {
   display: grid;
