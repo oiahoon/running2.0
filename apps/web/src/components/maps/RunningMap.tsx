@@ -6,7 +6,7 @@ import { checkStaticMapExists } from '@/lib/utils/cdn'
 import ActivitySelector from '@/components/ActivitySelector'
 import { AtlasIcon } from '@/components/icons/AtlasIcon'
 import { RouteGlyph } from '@/components/routes/RouteGlyph'
-import { useI18n } from '@/lib/i18n'
+import { activityLabel, useI18n } from '@/lib/i18n'
 
 interface Activity {
   id: number
@@ -599,7 +599,7 @@ function MapboxMap({ activities, height, selectedActivity }: {
             maxPoints={height <= 240 ? 120 : 240}
             strokeWidth={height <= 240 ? 4 : 5}
             animate={false}
-            label={`${previewActivity.name} ${t('dashboard.routeShape')}`}
+            label={`${activityLabel(previewActivity.name, t)} ${t('dashboard.routeShape')}`}
           />
         </div>
       )
@@ -837,7 +837,7 @@ export default function RunningMap({
           
           <div className="text-sm text-[var(--text-muted)]">
             {selectedActivity 
-              ? t('map.routeSelected', { name: selectedActivity.name })
+              ? t('map.routeSelected', { name: activityLabel(selectedActivity.name, t) ?? '' })
               : t('map.noRouteSelected')
             }
           </div>
@@ -855,7 +855,7 @@ export default function RunningMap({
       {showActivityInfo && selectedActivity && (
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4">
           <h4 className="mb-3 font-medium text-[var(--text-strong)]">
-            <AtlasIcon name="pin" className="mr-2 inline h-4 w-4 text-[var(--route-green)]" /> {selectedActivity.name}
+            <AtlasIcon name="pin" className="mr-2 inline h-4 w-4 text-[var(--route-green)]" /> {activityLabel(selectedActivity.name, t)}
           </h4>
           <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4">
             <div>
@@ -870,8 +870,9 @@ export default function RunningMap({
             </div>
             <div>
               <span className="text-gray-500 dark:text-gray-400">{t('map.coordinates')}:</span>
-              <span className="ml-2 font-mono text-xs">
-                {selectedActivity.start_latitude?.toFixed(4)}, {selectedActivity.start_longitude?.toFixed(4)}
+              <span className="ml-2 inline-flex flex-wrap gap-x-1 font-mono text-xs">
+                <span>{selectedActivity.start_latitude?.toFixed(4)},</span>
+                <span>{selectedActivity.start_longitude?.toFixed(4)}</span>
               </span>
             </div>
             <div>
@@ -881,7 +882,7 @@ export default function RunningMap({
             {(() => {
               const location = formatLocation(selectedActivity)
               return location.short ? (
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <span className="text-gray-500 dark:text-gray-400">{t('map.location')}:</span>
                   <span className="ml-2 font-medium" title={location.full}>
                     <AtlasIcon name="pin" className="mr-1 inline h-3.5 w-3.5 text-[var(--route-green)]" /> {location.short}

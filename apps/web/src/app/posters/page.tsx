@@ -2,46 +2,18 @@
 
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
-import { useActivities } from '@/lib/hooks/useActivities'
+import { type RouteActivity, routeActivityEffort, useRouteActivities } from '@/lib/hooks/useActivities'
 import { RouteGlyph } from '@/components/routes'
-import { calculateRouteFingerprint, inferRouteEffort } from '@/lib/routes'
+import { calculateRouteFingerprint } from '@/lib/routes'
 import { useI18n } from '@/lib/i18n'
-import { runnerMuseCameos, runnerPosterBackgrounds } from '@/lib/runnerMuses'
+import { runnerImage, runners } from '@/lib/runnerMuses'
+import { RunnerRelay } from '@/components/RunnerRelay'
+import { formatDuration } from '@/lib/database/models/Activity'
 
 type PosterMode = 'month' | 'week'
 
-type ActivityLike = {
-  id: number
-  name?: string
-  type?: string
-  distance?: number
-  moving_time?: number
-  total_elevation_gain?: number
-  average_speed?: number
-  average_heartrate?: number
-  start_date?: string
-  startDate?: string
-  summary_polyline?: string
-  summaryPolyline?: string
-}
-
-function routePolyline(activity: ActivityLike) {
-  return activity.summary_polyline || activity.summaryPolyline || ''
-}
-
-function effortForActivity(activity: ActivityLike) {
-  return inferRouteEffort({
-    type: activity.type,
-    distanceMeters: activity.distance,
-    movingTimeSeconds: activity.moving_time,
-    averageSpeedMetersPerSecond: activity.average_speed,
-    elevationGainMeters: activity.total_elevation_gain,
-    averageHeartRate: activity.average_heartrate,
-  })
-}
-
-function periodKey(activity: ActivityLike, mode: PosterMode) {
-  const date = new Date(activity.start_date || activity.startDate || '')
+function periodKey(activity: RouteActivity, mode: PosterMode) {
+  const date = new Date(activity.start_date)
   if (Number.isNaN(date.getTime())) return 'unknown'
   if (mode === 'month') return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 
@@ -65,13 +37,6 @@ function formatPeriodLabel(key: string, mode: PosterMode, dateLocale: string, t:
   return parsed.toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })
 }
 
-function formatDuration(seconds?: number) {
-  const total = Number(seconds || 0)
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
-}
-
 function stableIndex(seed: string, length: number) {
   let hash = 0
   for (let index = 0; index < seed.length; index += 1) {
@@ -80,7 +45,7 @@ function stableIndex(seed: string, length: number) {
   return hash % length
 }
 
-function isWalkLikePeriod(items: ActivityLike[], averageSpeedMetersPerSecond: number) {
+function isWalkLikePeriod(items: RouteActivity[], averageSpeedMetersPerSecond: number) {
   const walkLikeCount = items.filter((activity) => {
     const type = String(activity.type || '').toLowerCase()
     return type.includes('walk') || type.includes('hike')
@@ -93,139 +58,96 @@ function isWalkLikePeriod(items: ActivityLike[], averageSpeedMetersPerSecond: nu
 export default function PostersPage() {
   const { t, dateLocale } = useI18n()
   const [mode, setMode] = useState<PosterMode>('month')
-  const { data, isLoading, error } = useActivities({}, 1, 240)
-  const routeActivities = useMemo(
-    () => ((data?.activities || []) as ActivityLike[]).filter((activity) => routePolyline(activity)),
-    [data?.activities]
-  )
-
+  const { data, isLoading, error, refetch } = useRouteActivities(240)
   const periods = useMemo(() => {
-    const buckets = new Map<string, ActivityLike[]>()
-    routeActivities.forEach((activity) => {
+    const buckets = new Map<string, RouteActivity[]>()
+    data?.activities.forEach((activity) => {
+      if (!activity.summary_polyline) return
       const key = periodKey(activity, mode)
       const bucket = buckets.get(key)
       if (bucket) bucket.push(activity)
       else buckets.set(key, [activity])
     })
     return Array.from(buckets.entries())
-      .map(([key, items]) => ({ key, items }))
-      .sort((a, b) => b.key.localeCompare(a.key))
+      .sort(([a], [b]) => b.localeCompare(a))
       .slice(0, 6)
-  }, [mode, routeActivities])
+      .map(([key, items]) => {
+        const meters = items.reduce((sum, item) => sum + (item.distance ?? 0), 0)
+        const seconds = items.reduce((sum, item) => sum + (item.moving_time ?? 0), 0)
+        const speed = seconds ? meters / seconds : items[0].average_speed ?? 0
+        const runner = runners[stableIndex(key, runners.length)]
+        const background = runnerImage(runner, isWalkLikePeriod(items, speed) ? 'cheer' : 'run')
+        const shapes = items.map(item => ({ encodedPolyline: item.summary_polyline ?? undefined }))
+        const fingerprints = shapes.map(shape => calculateRouteFingerprint(shape)).filter(Boolean)
+        const complexity = fingerprints.reduce((sum, fp) => sum + (fp?.complexity ?? 0), 0)
+        return {
+          key, meters, seconds, background, count: items.length,
+          score: Math.round(100 * complexity / Math.max(fingerprints.length, 1)),
+          shape: shapes[0], ghosts: shapes.slice(1, 7), effort: routeActivityEffort(items[0]),
+        }
+      })
+  }, [mode, data?.activities])
 
   return (
     <div className="space-y-6">
-      <section className="panel route-atlas-surface overflow-visible">
-        <div className="panel-body relative py-7 md:min-h-[220px] lg:min-h-[232px]">
-          <div className="relative grid gap-5 md:grid-cols-[1fr_auto] lg:items-end">
-            <div className="relative z-10">
-              <div className="route-atlas-label">{t('posters.kicker')}</div>
-              <h1 className="mt-3 text-4xl font-black tracking-tight text-[var(--text-strong)] sm:text-6xl">{t('posters.title')}</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-muted)] sm:text-base md:pr-40">
-                {t('posters.copy')}
-              </p>
-            </div>
-            <Image
-              src={runnerMuseCameos.posterLab.src}
-              alt=""
-              width={768}
-              height={768}
-              sizes="(min-width: 1024px) 208px, 176px"
-              loading="eager"
-              className="pointer-events-none absolute -top-5 right-28 z-20 hidden h-56 w-44 -rotate-2 object-contain drop-shadow-[0_16px_28px_rgba(0,0,0,0.22)] md:block lg:-top-8 lg:right-40 lg:h-64 lg:w-52"
-            />
-            <div className="relative z-30 flex gap-2 self-end">
-              <button aria-pressed={mode === 'month'} onClick={() => setMode('month')} className={mode === 'month' ? 'action-primary' : 'action-secondary'}>{t('posters.monthly')}</button>
-              <button aria-pressed={mode === 'week'} onClick={() => setMode('week')} className={mode === 'week' ? 'action-primary' : 'action-secondary'}>{t('posters.weekly')}</button>
-            </div>
+      <section className="panel route-atlas-surface">
+        <div className="panel-body grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 sm:gap-x-6">
+          <div>
+            <div className="route-atlas-label">{t('posters.kicker')}</div>
+            <h1 className="section-title mt-2 text-[clamp(1.125rem,5.6vw,1.5rem)] sm:text-3xl lg:text-4xl">{t('posters.title')}</h1>
+            <p className="section-subtitle">{t('posters.copy')}</p>
+          </div>
+          <div className="sm:row-span-2"><RunnerRelay start="mugi" /></div>
+          <div className="col-span-2 flex gap-2 sm:col-span-1">
+            {(['month', 'week'] as const).map(option => (
+              <button key={option} aria-pressed={mode === option} onClick={() => setMode(option)}
+                className={mode === option ? 'action-primary' : 'action-secondary'}>
+                {t(option === 'month' ? 'posters.monthly' : 'posters.weekly')}
+              </button>
+            ))}
           </div>
         </div>
       </section>
-
-      {isLoading ? (
-        <section className="panel"><div className="panel-body text-sm text-[var(--text-muted)]">{t('posters.composing')}</div></section>
-      ) : null}
-      {error ? (
-        <section className="panel"><div className="panel-body text-sm text-red-700 dark:text-red-300">{t('posters.failed')}</div></section>
-      ) : null}
-
-      {!isLoading && !error ? (
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          {periods.map((period, index) => {
-            const totalDistanceMeters = period.items.reduce((sum, activity) => sum + Number(activity.distance || 0), 0)
-            const totalDistanceKm = totalDistanceMeters / 1000
-            const totalTime = period.items.reduce((sum, activity) => sum + Number(activity.moving_time || 0), 0)
-            const representative = period.items[0]
-            const averageSpeed = totalTime > 0 ? totalDistanceMeters / totalTime : Number(representative.average_speed || 0)
-            const movementKind = isWalkLikePeriod(period.items, averageSpeed) ? 'walk' : 'run'
-            const backgroundOptions = runnerPosterBackgrounds[movementKind]
-            const backgroundRunner = backgroundOptions[stableIndex(`${period.key}-${mode}`, backgroundOptions.length)]
-            const fingerprints = period.items
-              .map((activity) => calculateRouteFingerprint({ encodedPolyline: routePolyline(activity) }))
-              .filter(Boolean)
-            const averageComplexity =
-              fingerprints.reduce((sum, fingerprint) => sum + (fingerprint?.complexity || 0), 0) /
-              Math.max(fingerprints.length, 1)
-
-            return (
-              <article key={period.key} className="relative overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(0,0,0,0.18)] xl:aspect-[4/5]">
-                <div className="relative z-10 flex h-full flex-col">
-                  <Image
-                    src={backgroundRunner.src}
-                    alt=""
-                    width={768}
-                    height={768}
-                    sizes="(min-width: 1280px) 320px, (min-width: 640px) 42vw, 36vw"
-                    loading="lazy"
-                    className="pointer-events-none absolute bottom-2 right-1 z-20 h-[48%] w-[44%] rotate-2 object-contain opacity-[0.11] dark:opacity-[0.16]"
-                  />
-                  <div className="relative z-30 flex items-start justify-between gap-4">
-                    <div>
-                      <div className="route-atlas-label">RUN2 / {mode === 'month' ? t('posters.monthlyPoster') : t('posters.weeklyPoster')}</div>
-                      <h2 className="mt-3 text-3xl font-black tracking-tight text-[var(--text-strong)]">{formatPeriodLabel(period.key, mode, dateLocale, t)}</h2>
-                    </div>
-                    <div className="rounded-full border border-[var(--line)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--route-green)]">
-                      {t('posters.routes', { count: period.items.length })}
-                    </div>
+      {isLoading && <p className="section-subtitle" role="status">{t('posters.composing')}</p>}
+      {error && <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+        {t('posters.failed')}<button className="action-secondary" onClick={() => refetch()}>{t('common.retry')}</button>
+      </div>}
+      {data && periods.length === 0 && <p className="section-subtitle">{t('dashboard.noRoutesYet')}</p>}
+      <section className="grid gap-5 md:grid-cols-2 min-[1360px]:grid-cols-3">
+        {periods.map((period) => {
+          const label = formatPeriodLabel(period.key, mode, dateLocale, t)
+          const metrics = [
+            [t('common.distance'), `${(period.meters / 1000).toFixed(1)} km`],
+            [t('common.time'), formatDuration(period.seconds)],
+            [t('posters.shape'), period.score],
+          ]
+          return (
+            <article key={period.key} className="panel route-gallery-card relative overflow-hidden p-4 sm:p-6">
+              <div className="route-atlas-label">RUN2 / {mode === 'month' ? t('posters.monthlyPoster') : t('posters.weeklyPoster')}</div>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{label}</h2>
+                <span className="text-sm font-semibold text-[var(--route-green)]">{t('posters.routes', { count: period.count })}</span>
+              </div>
+              <div className="relative mt-5 aspect-[320/220] overflow-hidden rounded-xl bg-[var(--route-canvas)]">
+                <RouteGlyph route={period.shape} ghostRoutes={period.ghosts} effort={period.effort}
+                  padding={30} strokeWidth={4} maxPoints={360} animate={false}
+                  label={t('posters.routePosterLabel', { period: label })} />
+                <Image unoptimized src={period.background} alt="" width={480} height={640} loading="lazy"
+                  className="pointer-events-none absolute bottom-2 right-1 h-[44%] w-auto object-contain opacity-[0.16] dark:opacity-20" />
+              </div>
+              <dl className="relative mt-5 grid grid-cols-[1fr_1fr_auto] gap-2 leading-snug">
+                {metrics.map(([title, value]) => (
+                  <div key={title}>
+                    <dt className="metric-label">{title}</dt>
+                    <dd className="mt-1 text-[clamp(0.95rem,4vw,1.25rem)] font-semibold tabular-nums tracking-tight">{value}</dd>
                   </div>
-
-                  <div className="relative z-10 mt-5 aspect-[16/10] shrink-0 overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--bg)]">
-                    <RouteGlyph
-                      route={{ encodedPolyline: routePolyline(representative) }}
-                      ghostRoutes={period.items.slice(1, 8).map((activity) => ({ encodedPolyline: routePolyline(activity) }))}
-                      effort={effortForActivity(representative)}
-                      padding={42}
-                      strokeWidth={6}
-                      maxPoints={360}
-                      animate={false}
-                      label={t('posters.routePosterLabel', { period: formatPeriodLabel(period.key, mode, dateLocale, t) })}
-                    />
-                  </div>
-
-                  <div className="relative z-30 mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-                    <div>
-                      <div className="route-atlas-label">{t('common.distance')}</div>
-                      <div className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums text-[var(--text-strong)] sm:text-2xl">{totalDistanceKm.toFixed(1)} km</div>
-                    </div>
-                    <div>
-                      <div className="route-atlas-label">{t('common.time')}</div>
-                      <div className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums text-[var(--text-strong)] sm:text-2xl">{formatDuration(totalTime)}</div>
-                    </div>
-                    <div>
-                      <div className="route-atlas-label">{t('posters.shape')}</div>
-                      <div className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums text-[var(--text-strong)] sm:text-2xl">{Math.round(averageComplexity * 100)}</div>
-                    </div>
-                  </div>
-
-                  <p className={index === 0 ? 'relative z-30 mt-5 pr-28 text-sm leading-6 text-[var(--text-muted)] sm:pr-32' : 'relative z-30 mt-5 text-sm leading-6 text-[var(--text-muted)]'}>
-                    {t('posters.artifactCopy')}
-                  </p>
-                </div>
-              </article>
-            )
-          })}
-        </section>
-      ) : null}
+                ))}
+              </dl>
+              {period.ghosts.length > 0 && <p className="section-subtitle relative">{t('posters.artifactCopy')}</p>}
+            </article>
+          )
+        })}
+      </section>
     </div>
   )
 }

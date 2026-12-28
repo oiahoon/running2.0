@@ -2,7 +2,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ActivityFilters } from '@/lib/database/models/Activity';
+import type { ActivityFilters } from '@/lib/database/models/Activity';
+import { inferRouteEffort } from '@/lib/routes';
 
 function appendActivityFilters(params: URLSearchParams, filters: ActivityFilters) {
   if (filters.type?.length) params.append('type', filters.type.join(','));
@@ -23,7 +24,7 @@ export function useActivities(
 ) {
   return useQuery({
     queryKey: ['activities', filters, page, limit],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       
       // Add pagination
@@ -32,7 +33,7 @@ export function useActivities(
       
       appendActivityFilters(params, filters);
       
-      const response = await fetch(`/api/activities?${params}`);
+      const response = await fetch(`/api/activities?${params}`, { signal });
       if (!response.ok) {
         throw new Error('Failed to fetch activities');
       }
@@ -48,11 +49,11 @@ export function useActivities(
 export function useActivitySummary(filters: ActivityFilters = {}) {
   return useQuery({
     queryKey: ['activities', 'summary', filters],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ summaryOnly: 'true' });
       appendActivityFilters(params, filters);
 
-      const response = await fetch(`/api/activities?${params}`);
+      const response = await fetch(`/api/activities?${params}`, { signal });
       if (!response.ok) throw new Error('Failed to fetch activity summary');
       return response.json();
     },
@@ -65,16 +66,19 @@ export function useActivitySummary(filters: ActivityFilters = {}) {
 export function useActivityStats(
   year?: number,
   month?: number,
-  type?: string[]
+  type?: string[],
+  { includeSeries = false }: { includeSeries?: boolean } = {}
 ) {
+  const key = ['stats', year, month, type];
   return useQuery({
-    queryKey: ['stats', year, month, type],
-    queryFn: async () => {
+    queryKey: includeSeries ? [...key, 'series'] : key,
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       
       if (year) {
         params.append('year', year.toString());
       }
+      if (includeSeries) params.append('series', '1');
       if (month) {
         params.append('month', month.toString());
       }
@@ -82,7 +86,7 @@ export function useActivityStats(
         params.append('type', type.join(','));
       }
       
-      const response = await fetch(`/api/stats?${params}`);
+      const response = await fetch(`/api/stats?${params}`, { signal });
       if (!response.ok) {
         throw new Error('Failed to fetch statistics');
       }
@@ -94,20 +98,38 @@ export function useActivityStats(
   });
 }
 
-// Hook for fetching recent activities
-export function useRecentActivities(limit = 5) {
+export interface RouteActivity {
+  id: number;
+  name: string | null;
+  type: string;
+  start_date: string;
+  location_city: string | null;
+  summary_polyline: string | null;
+  distance: number | null;
+  moving_time: number | null;
+  total_elevation_gain: number | null;
+  average_speed: number | null;
+  average_heartrate: number | null;
+}
+
+export function routeActivityEffort(activity: RouteActivity) {
+  return inferRouteEffort({
+    type: activity.type,
+    distanceMeters: activity.distance ?? undefined,
+    movingTimeSeconds: activity.moving_time ?? undefined,
+    averageSpeedMetersPerSecond: activity.average_speed ?? undefined,
+    elevationGainMeters: activity.total_elevation_gain ?? undefined,
+    averageHeartRate: activity.average_heartrate ?? undefined,
+  });
+}
+
+export function useRouteActivities(limit: number) {
   return useQuery({
-    queryKey: ['activities', 'recent', limit],
-    queryFn: async () => {
-      const response = await fetch(`/api/activities?limit=${limit}&page=1`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch recent activities');
-      }
-      
-      const data = await response.json();
-      return data.activities || [];
+    queryKey: ['activities', 'routes', limit],
+    queryFn: async ({ signal }): Promise<{ activities: RouteActivity[] }> => {
+      const response = await fetch(`/api/activities?view=routes&limit=${limit}&page=1`, { signal });
+      if (!response.ok) throw new Error('Failed to fetch route activities');
+      return response.json();
     },
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000, // 5 minutes
   });
 }

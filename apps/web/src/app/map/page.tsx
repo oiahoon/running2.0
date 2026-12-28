@@ -35,8 +35,8 @@ const WaterfallMapView = dynamic(() => import('@/components/maps/WaterfallMapVie
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 bg-[var(--surface)] px-3 py-4 xl:px-5">
-      <div className="metric-label truncate">{label}</div>
-      <div className="mt-2 truncate text-lg font-semibold tabular-nums text-[var(--text-strong)] sm:text-xl">{value}</div>
+      <div className="metric-label text-balance">{label}</div>
+      <div className="mt-2 text-base font-semibold tabular-nums text-[var(--text-strong)] sm:text-xl">{value}</div>
     </div>
   )
 }
@@ -82,7 +82,7 @@ export default function MapPage() {
       <div className="space-y-6">
         <section className="panel">
           <div className="panel-body py-6 sm:py-7">
-            <h2 className="section-title">{t('map.title')}</h2>
+            <h1 className="section-title">{t('map.title')}</h1>
             <p className="section-subtitle">{t('map.loading')}</p>
           </div>
         </section>
@@ -95,7 +95,7 @@ export default function MapPage() {
       <div className="space-y-6">
         <section className="panel">
           <div className="panel-body py-6 sm:py-7">
-            <h2 className="section-title">{t('map.title')}</h2>
+            <h1 className="section-title">{t('map.title')}</h1>
             <p className="mt-2 text-sm text-red-700 dark:text-red-300">{t('map.failed')}</p>
           </div>
         </section>
@@ -107,7 +107,7 @@ export default function MapPage() {
     <div className="space-y-6">
       <section className="panel route-atlas-surface">
         <div className="panel-body py-6 sm:py-7">
-          <h2 className="section-title">{t('map.title')}</h2>
+          <h1 className="section-title">{t('map.title')}</h1>
           <p className="section-subtitle">{t('map.copy')}</p>
         </div>
       </section>
@@ -115,20 +115,20 @@ export default function MapPage() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-4">
         <div className="panel xl:col-span-3">
           <div className="panel-header">
-            <h3 className="text-lg font-semibold text-[var(--text-strong)]">{t('map.workflow')}</h3>
+            <h2 className="text-lg font-semibold text-[var(--text-strong)]">{t('map.workflow')}</h2>
           </div>
-          <div className="panel-body grid grid-cols-1 gap-4 lg:grid-cols-5">
-            <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">{t('common.view')}</label>
+          <div className="panel-body grid grid-cols-2 gap-4 min-[1450px]:grid-cols-[minmax(13rem,1.2fr)_minmax(17rem,1.8fr)_1fr_1fr]">
+            <div className="col-span-2 min-w-0 sm:col-span-1" role="group" aria-label={t('common.view')}>
+              <div className="metric-label mb-2">{t('common.view')}</div>
               <div className="grid grid-cols-2 gap-2">
                 <button aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')} className={viewMode === 'map' ? 'action-primary !px-2 !py-2' : 'action-secondary !px-2 !py-2'}>{t('map.map')}</button>
                 <button aria-pressed={viewMode === 'waterfall'} onClick={() => setViewMode('waterfall')} className={viewMode === 'waterfall' ? 'action-primary !px-2 !py-2' : 'action-secondary !px-2 !py-2'}>{t('map.gallery')}</button>
               </div>
             </div>
 
-            <div className="lg:col-span-2">
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">{t('map.activityTypes')}</label>
-              <div className="grid grid-cols-2 gap-x-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5">
+            <div className="col-span-2 min-w-0 sm:col-span-1" role="group" aria-label={t('map.activityTypes')}>
+              <div className="metric-label mb-2">{t('map.activityTypes')}</div>
+              <div className="grid grid-cols-2 gap-x-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5">
                 {availableTypes.map((type: ActivityType) => {
                   const config = getActivityConfig(type)
                   const translatedType = t(`activity.type.${type}`)
@@ -144,7 +144,7 @@ export default function MapPage() {
                         }}
                         className="rounded border-slate-300 bg-transparent dark:border-white/20"
                       />
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 break-words">
                         <ActivityIcon type={type} className="h-4 w-4 text-[var(--route-green)]" />
                         {translatedType === `activity.type.${type}` ? config.displayName : translatedType}
                       </span>
@@ -154,23 +154,23 @@ export default function MapPage() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">{t('common.start')}</label>
-              <input
+            <div className="col-span-2 min-w-0 min-[380px]:col-span-1">
+              <label className="metric-label mb-2 block" htmlFor="map-start">{t('common.start')}</label>
+              <input id="map-start"
                 type="date"
                 value={dateRange.start?.toISOString().split('T')[0] || ''}
                 onChange={(e) => setDateRange({ ...dateRange, start: e.target.value ? new Date(e.target.value) : undefined })}
-                className="w-full rounded-lg border border-slate-300/70 bg-white px-3 py-2 text-sm text-[var(--text-strong)] dark:border-white/20 dark:bg-white/5 dark:text-white"
+                className="min-w-0 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 py-2 text-sm text-[var(--text-strong)] focus:border-[var(--route-green)] focus:ring-[var(--route-green)] sm:px-3"
               />
             </div>
 
-            <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">{t('common.end')}</label>
-              <input
+            <div className="col-span-2 min-w-0 min-[380px]:col-span-1">
+              <label className="metric-label mb-2 block" htmlFor="map-end">{t('common.end')}</label>
+              <input id="map-end"
                 type="date"
                 value={dateRange.end?.toISOString().split('T')[0] || ''}
                 onChange={(e) => setDateRange({ ...dateRange, end: e.target.value ? new Date(e.target.value) : undefined })}
-                className="w-full rounded-lg border border-slate-300/70 bg-white px-3 py-2 text-sm text-[var(--text-strong)] dark:border-white/20 dark:bg-white/5 dark:text-white"
+                className="min-w-0 w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 py-2 text-sm text-[var(--text-strong)] focus:border-[var(--route-green)] focus:ring-[var(--route-green)] sm:px-3"
               />
             </div>
           </div>
@@ -200,7 +200,7 @@ export default function MapPage() {
       {viewMode === 'map' ? (
         <section className="panel overflow-hidden">
           <div className="panel-header">
-            <h3 className="text-lg font-semibold text-[var(--text-strong)]">{t('map.spatialReview')}</h3>
+            <h2 className="text-lg font-semibold text-[var(--text-strong)]">{t('map.spatialReview')}</h2>
           </div>
           <div className="panel-body p-3 sm:p-5">
             <RunningMap activities={activitiesWithLocation} height={620} showControls={true} defaultView="single" />
@@ -209,7 +209,7 @@ export default function MapPage() {
       ) : (
         <section className="panel overflow-hidden">
           <div className="panel-header">
-            <h3 className="text-lg font-semibold text-[var(--text-strong)]">{t('map.routeGallery')}</h3>
+            <h2 className="text-lg font-semibold text-[var(--text-strong)]">{t('map.routeGallery')}</h2>
           </div>
           <div className="panel-body p-3 sm:p-5">
             <WaterfallMapView

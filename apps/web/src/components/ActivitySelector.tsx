@@ -5,7 +5,7 @@ import { useActivities } from '@/lib/hooks/useActivities'
 import { getActivityConfig, shouldShowOnMap } from '@/lib/config/activities'
 import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'
 import { ActivityIcon } from '@/components/icons/AtlasIcon'
-import { useI18n } from '@/lib/i18n'
+import { activityLabel, useI18n } from '@/lib/i18n'
 
 // Custom hook for debounced value
 function useDebounce<T>(value: T, delay: number): T {
@@ -126,7 +126,7 @@ export default function ActivitySelector({
           {selectedActivity ? (
             <span className="flex items-center">
               <ActivityIcon type={selectedActivity.type} className="mr-2 h-4 w-4 text-[var(--route-green)]" />
-              {selectedActivity.name} ({(selectedActivity.distance / 1000).toFixed(1)}km)
+              <span className="min-w-0 truncate">{activityLabel(selectedActivity.name, t)}</span> ({(selectedActivity.distance / 1000).toFixed(1)}km)
             </span>
           ) : (
             t('activitySelector.select')
@@ -192,7 +192,7 @@ export default function ActivitySelector({
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2 flex-1 min-w-0">
                           <ActivityIcon type={config.type} className="h-4 w-4 text-[var(--route-green)]" />
-                          <span className="truncate">{activity.name}</span>
+                          <span className="truncate">{activityLabel(activity.name, t)}</span>
                         </div>
                         <div className="flex items-center space-x-2 text-xs text-gray-500 dark:text-gray-400">
                           <span>{(activity.distance / 1000).toFixed(1)}km</span>

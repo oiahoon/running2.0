@@ -17,9 +17,9 @@ Read this for UI, UX, layout, theme, and page workflow tasks.
 - Global styles/tokens: `apps/web/src/app/globals.css`
 
 `AppLayout` owns:
-- grouped sidebar navigation
+- grouped desktop navigation
 - sticky contextual header
-- mobile drawer
+- native modal mobile drawer
 - theme toggle
 - language toggle
 - contextual quick actions
@@ -92,11 +92,9 @@ Legacy cyber/template/Catalyst component islands were removed in the 2026-04-30 
 - Avoid introducing new nested card layouts.
 - For form controls, make light mode text explicit; do not rely on inherited dark text classes.
 - Dashboard route constellations may animate real route polylines, but should stay route-atlas themed: dark map grid, subdued ghost traces, sequential colored route highlights, and `prefers-reduced-motion` compatibility.
-- Dashboard hero should keep the title large but shallow on desktop: headline spans the top, intro/metrics stay in a compact left rail, the animated constellation keeps a fixed aspect-ratio card on the right, and the runner cameo floats in unused space without covering core metric values.
-- Dashboard hero runner animation should preserve the existing high-quality PNG cameo. Use only subtle container motion such as floating/breathing unless a dedicated art pipeline provides matching frame art; do not replace it with Codex-drawn SVG frame loops that clash with the current illustration quality.
-- Stats consistency heatmaps should use a GitHub-style calendar: continuous week columns, weekday labels, month markers, fixed small cells, horizontal scrolling for the selected year, and a compact Less/More intensity legend.
-- Favorite-runner visuals are generated low-poly character cutouts under `apps/web/public/assets/runners/`. They should appear as unlabeled lively cameos woven into dashboard/poster surfaces, not as an explicit "runner muse" module. Use floating layout/layering rather than motion effects; slight overlap with descriptive copy is allowed when it feels intentional and editorial. Keep route glyphs, metric rows, hero headlines, and primary controls readable, and keep silhouettes complete.
-- Runner asset set: the existing four characters plus two new fictional atlas runners cover run/stretch/lifestyle/pose uses in `apps/web/src/lib/runnerMuses.ts`. Treat the PNGs as fictional low-poly UI assets, not portraits or real-athlete photos.
-- Transparent runner PNG QA: verify full-body framing, no text/logo/bib/flag/watermark, no realistic likeness, and alpha extrema including `0` before adding a file to the registry.
-- Poster cards can use low-opacity runner cutouts as deterministic-random background texture. Choose run/stride poses for faster running periods and walk/stretch/lifestyle/pose variants for walk-like or slow periods; keep the background figure subtle in the lower-right third so route data remains primary.
-- Keep the dashboard's left and right columns fluid at intermediate desktop widths. Ledger rows switch to the compact two-column view until the full five-column layout fits at 2xl. Check English, Simplified Chinese, and Japanese in both themes at narrow and wide widths after typography changes.
+- Dashboard layout uses an annual summary, a selected activity with its GPS trace, and a paginated list. Keep the runner visible at narrow widths and preserve distance and pace on every row. Selecting a row on a phone moves focus to the preview. The stats link carries the selected year.
+- The original Blender runners live in `apps/web/public/assets/runners/relay/`. `RunnerRelay.tsx` uses `src/lib/runnerMuses.ts` for the five fictional characters. Keep the interaction optional and unlabelled visually. The first tap triggers a short response and the next hands off to another runner. Reduced motion shows static poses.
+- Reproduce the transparent 480×640 WebP renders with `blender -b -t 4 --factory-startup -P scripts/render-relay.py`. Check full-body framing, alpha, camera alignment between cheer and reply frames, and absence of logos, text, bibs or real likenesses. Older PNG artwork is retained for reference.
+- Posters use deterministic background poses keyed by period. Keep them away from the numbers and below the visual contrast of the GPS lines.
+- Stats uses a continuous week calendar with weekday labels, month markers, horizontal scrolling, keyboard selection and an intensity legend. The selected year is reflected in the URL.
+- Check English, Simplified Chinese and Japanese in both themes on phones, tablets and desktop. Check both sides of the 1120px dashboard and 1380px navigation breakpoints.

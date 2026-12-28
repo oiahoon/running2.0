@@ -23,12 +23,17 @@ Core tables:
 
 ## API Routes
 
+- `GET /api/dashboard`: `apps/web/src/app/api/dashboard/route.ts`
+  - `year` uses the same UTC calendar as statistics. Annual totals cover all activities. The route list requires a nonempty polyline and accepts `filter=all|easy|tempo|long|new` and a 1-based `page`. Only the five visible rows include GPS data. Distances are meters.
+  - Run `node scripts/test-dashboard.mjs http://127.0.0.1:4010` against a local production server to compare annual totals and paged routes with the other APIs.
 - `GET /api/activities`: `apps/web/src/app/api/activities/route.ts`
   - Query filters: `page`, `limit`, `type`, `source`, `startDate`, `endDate`, `minDistance`, `maxDistance`, `search`.
   - Returns activities, pagination, summary, and normalized camelCase aliases.
+  - Optional `view=routes` returns only compact snake_case records for gallery and poster views. It preserves the page boundary before client-side GPS filtering.
 - `GET /api/stats`: `apps/web/src/app/api/stats/route.ts`
   - Query filters: `year`, `month`, `type`.
   - Returns basic stats, type distribution, monthly/weekly/daily data, pace analysis, records, recent activities.
+  - With an explicit year, `series=1` adds available years and a training series with geometry limited to four GPS samples.
   - No year means all-time basics and empty time-series arrays.
 - `GET /api/data-sources`: persisted source settings plus available source metadata.
 - `POST/PUT/DELETE /api/data-sources`: source configuration lifecycle. Manual configuration is currently only supported for Nike.
@@ -41,7 +46,7 @@ Core tables:
 ## Hooks
 
 - `apps/web/src/lib/hooks/useActivities.ts`
-  - Activity list, stats, recent activities hooks.
+  - Activity list, summary, stats and compact route hooks.
   - Uses React Query.
 - `apps/web/src/lib/hooks/useUserInfo.ts`
   - User display metadata for shell/sidebar.

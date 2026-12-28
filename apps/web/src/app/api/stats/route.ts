@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDatabase } from '@/lib/database/connection'
+import { getTrainingSeries, getTrainingYears } from './series'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
@@ -67,6 +68,7 @@ export async function GET(request: NextRequest) {
     const year = searchParams.get('year') ? parseInt(searchParams.get('year')!) : null // Don't default to current year
     const month = searchParams.get('month') ? parseInt(searchParams.get('month')!) : null
     const type = searchParams.get('type')?.split(',').filter(Boolean) || null
+    const includeSeries = Boolean(year) && searchParams.get('series') === '1'
 
     // Build WHERE clause based on parameters
     let whereClause = 'WHERE 1=1'
@@ -303,6 +305,8 @@ export async function GET(request: NextRequest) {
       weeklyStats: weeklyData,
       paceAnalysis: paceAnalysis,
       dailyStats: dailyData,
+      years: includeSeries ? getTrainingYears(db) : undefined,
+      series: includeSeries ? getTrainingSeries(db, whereClause, params) : undefined,
       personalRecords,
       recentActivities: transformedRecentActivities
     })

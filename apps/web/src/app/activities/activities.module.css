@@ -1,0 +1,199 @@
+input.control,
+select.control {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  border-color: var(--line-strong);
+  background-color: var(--surface);
+  color: var(--text-strong);
+  font-size: 1rem;
+}
+
+input.control {
+  padding-left: 2.5rem;
+}
+
+.control:is(input, select):focus {
+  border-color: var(--route-green);
+  box-shadow: 0 0 0 2px var(--selected-bg);
+}
+
+.records {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.records th {
+  background: var(--surface-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.records tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.records tbody tr:is(:hover, :focus-within) {
+  background-color: var(--surface-2);
+}
+
+.records td {
+  font-weight: 600;
+}
+
+.records .date,
+.records .source,
+.records .type {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.distance {
+  color: var(--route-green);
+}
+
+.name a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-strong);
+  font-weight: 700;
+  border-radius: 0.25rem;
+}
+
+.name a:is(:hover, :focus-visible) {
+  color: var(--route-green);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.name a:focus-visible {
+  outline: 2px solid var(--route-green);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  input.control,
+  select.control {
+    font-size: 0.875rem;
+  }
+
+  .records th,
+  .records td {
+    padding: 0.75rem 0.625rem;
+  }
+
+  .records th {
+    width: 12%;
+  }
+
+  .records tr > :first-child {
+    width: 14%;
+    padding-left: 1.5rem;
+  }
+
+  .records th:nth-child(2) {
+    width: auto;
+  }
+
+  .records tr > :nth-child(n+4) {
+    text-align: right;
+  }
+
+  .records tr > :last-child {
+    padding-right: 1.5rem;
+  }
+
+  .records td {
+    border-top: 1px solid var(--line);
+  }
+
+  .records td.name {
+    padding-block: 0.375rem;
+  }
+
+  .name a {
+    min-height: 2.75rem;
+  }
+
+  .records td span {
+    display: none;
+  }
+}
+
+@media not all and (min-width: 1024px) {
+  .records,
+  .records tbody {
+    display: block;
+  }
+
+  .records tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "name name type"
+      "date date source"
+      "distance duration pace";
+    gap: 0.25rem 0.5rem;
+    align-items: baseline;
+    padding: 1rem clamp(1rem, 3vw, 1.25rem);
+  }
+
+  .records tr + tr {
+    border-top: 1px solid var(--line);
+  }
+
+  .name {
+    grid-area: name;
+    font-size: 1rem;
+  }
+
+  .name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .date {
+    grid-area: date;
+  }
+
+  .type {
+    grid-area: type;
+    text-align: right;
+  }
+
+  .source {
+    grid-area: source;
+    text-align: right;
+  }
+
+  .distance {
+    grid-area: distance;
+  }
+
+  .duration {
+    grid-area: duration;
+    text-align: center;
+  }
+
+  .pace {
+    grid-area: pace;
+    text-align: right;
+  }
+
+  .records td span {
+    display: block;
+    margin-block: 0.5rem 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+}

@@ -6,7 +6,7 @@ import { getActivityConfig, shouldShowOnMap } from '@/lib/config/activities'
 import { formatDistance, formatDuration, formatPace, ActivityType } from '@/lib/database/models/Activity'
 import RunningMap from './RunningMap'
 import { ActivityIcon, AtlasIcon } from '@/components/icons/AtlasIcon'
-import { useI18n } from '@/lib/i18n'
+import { activityLabel, useI18n } from '@/lib/i18n'
 
 // Lazy loading component for maps
 function LazyRunningMap({ activity, height = 192 }: { activity: Activity; height?: number }) {
@@ -42,6 +42,7 @@ function LazyRunningMap({ activity, height = 192 }: { activity: Activity; height
           activities={[activity]}
           height={height}
           showControls={false}
+          showActivityInfo={false}
           defaultView="single"
         />
       ) : (
@@ -192,9 +193,6 @@ export default function WaterfallMapView({
     return (
       <div className={`space-y-8 ${className}`}>
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-            {t('map.routeGallery')}
-          </h2>
           <p className="text-gray-600 dark:text-gray-400">
             {t('map.loadingGps')}
           </p>
@@ -219,10 +217,10 @@ export default function WaterfallMapView({
     return (
       <div className={`bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-12 text-center ${className}`}>
         <AtlasIcon name="map" className="mx-auto mb-4 h-12 w-12 text-[var(--route-green)]" />
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+        <h3 className="text-lg font-medium text-[var(--text-strong)] mb-2">
           {t('map.noGpsRoutes')}
         </h3>
-        <p className="text-gray-500 dark:text-gray-400 mb-4">
+        <p className="text-[var(--text-muted)] mb-4">
           {t('map.noGpsRoutesCopy')}
         </p>
         <div className="text-sm text-gray-400 dark:text-gray-500">
@@ -239,18 +237,9 @@ export default function WaterfallMapView({
 
   return (
     <div className={`space-y-8 ${className}`}>
-      {/* Header */}
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          {t('map.routeGallery')}
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400">
-          {t('map.waterfallCopy')}
-        </p>
-        <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          {t('map.showingRoutes', { count: allActivities.length })} {hasMore ? `• ${t('map.scrollMore')}` : ''}
-        </div>
-      </div>
+      <p role="status" className="text-sm text-[var(--text-muted)]">
+        {t('map.showingRoutes', { count: allActivities.length })} {hasMore ? `· ${t('map.scrollMore')}` : ''}
+      </p>
 
       {/* Waterfall Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -272,8 +261,8 @@ export default function WaterfallMapView({
                 {/* Activity type badge */}
                 <div className="absolute top-3 left-3">
                   <div 
-                    className="px-2 py-1 rounded-full text-xs font-medium text-white shadow-lg"
-                    style={{ backgroundColor: config.color }}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-white"
+                    style={{ backgroundColor: `color-mix(in srgb, ${config.color} 64%, black)` }}
                   >
                     <ActivityIcon type={config.type} className="h-3.5 w-3.5" /> {t(`activity.type.${config.type}`) === `activity.type.${config.type}` ? config.displayName : t(`activity.type.${config.type}`)}
                   </div>
@@ -290,34 +279,34 @@ export default function WaterfallMapView({
               {/* Activity Details */}
               <div className="p-4">
                 <h3 className="mb-2 truncate font-medium text-[var(--text-strong)] transition-colors group-hover:text-[var(--route-green)]">
-                  {activity.name}
+                  {activityLabel(activity.name, t)}
                 </h3>
                 
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span className="text-gray-500 dark:text-gray-400">{t('common.distance')}</span>
-                    <p className="font-medium text-gray-900 dark:text-white">
+                    <span className="text-[var(--text-muted)]">{t('common.distance')}</span>
+                    <p className="font-medium text-[var(--text-strong)]">
                       {formatDistance(activity.distance)}
                     </p>
                   </div>
                   <div>
-                    <span className="text-gray-500 dark:text-gray-400">{t('common.time')}</span>
-                    <p className="font-medium text-gray-900 dark:text-white">
+                    <span className="text-[var(--text-muted)]">{t('common.time')}</span>
+                    <p className="font-medium text-[var(--text-strong)]">
                       {formatDuration(activity.moving_time)}
                     </p>
                   </div>
                   {activity.distance > 0 && activity.moving_time > 0 && (
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">{t('common.pace')}</span>
-                      <p className="font-medium text-gray-900 dark:text-white">
+                      <span className="text-[var(--text-muted)]">{t('common.pace')}</span>
+                      <p className="font-medium text-[var(--text-strong)]">
                         {formatPace(activity.distance / activity.moving_time)}
                       </p>
                     </div>
                   )}
                   {activity.total_elevation_gain > 0 && (
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">{t('stats.elevation')}</span>
-                      <p className="font-medium text-gray-900 dark:text-white">
+                      <span className="text-[var(--text-muted)]">{t('stats.elevation')}</span>
+                      <p className="font-medium text-[var(--text-strong)]">
                         {Math.round(activity.total_elevation_gain)}m
                       </p>
                     </div>
@@ -326,7 +315,7 @@ export default function WaterfallMapView({
                 
                 {/* Full date */}
                 <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {new Date(activity.start_date).toLocaleDateString(dateLocale, {
                       weekday: 'long',
                       year: 'numeric',
@@ -346,7 +335,7 @@ export default function WaterfallMapView({
       {/* Loading More Indicator */}
       {isLoadingMore && (
         <div className="flex justify-center py-8">
-          <div className="flex items-center space-x-2 text-gray-500 dark:text-gray-400">
+          <div className="flex items-center space-x-2 text-[var(--text-muted)]">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             <span>{t('map.loadingMore')}</span>
           </div>
@@ -356,7 +345,7 @@ export default function WaterfallMapView({
       {/* End of Results */}
       {!hasMore && allActivities.length > 0 && (
         <div className="text-center py-8">
-          <div className="inline-flex items-center space-x-2 text-gray-500 dark:text-gray-400">
+          <div className="inline-flex items-center space-x-2 text-[var(--text-muted)]">
             <AtlasIcon name="finish" className="h-4 w-4" />
             <span>{t('map.seenAll', { count: allActivities.length })}</span>
           </div>

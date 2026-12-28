@@ -20,6 +20,41 @@ function classNames(...classes: Array<string | false | undefined>) {
   return classes.filter(Boolean).join(' ')
 }
 
+const RouteGrid = memo(function RouteGrid({ width, height }: { width: number; height: number }) {
+  // A single path keeps galleries from mounting dozens of lines per tile.
+  const lines = []
+  for (let x = 0; x <= width; x += 24) lines.push(`M${x} 0V${height}`)
+  for (let y = 0; y <= height; y += 24) lines.push(`M0 ${y}H${width}`)
+  return <path d={lines.join('')} fill="none" stroke="var(--route-grid)" opacity="0.8" />
+})
+
+// React calls the ref cleanup when a loop is removed or replaced. Static
+// thumbnails mount without observers, effects or visibility listeners.
+function observePlayback(path: SVGPathElement | null) {
+  const frame = path?.ownerSVGElement
+  if (!path || !frame) return
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let visible = !('IntersectionObserver' in window)
+  const sync = () => {
+    path.style.animationPlayState = visible && !document.hidden && !reducedMotion.matches ? 'running' : 'paused'
+  }
+  const observer = visible ? null : new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    sync()
+  })
+  observer?.observe(frame)
+  document.addEventListener('visibilitychange', sync)
+  reducedMotion.addEventListener('change', sync)
+  sync()
+  return () => {
+    observer?.disconnect()
+    document.removeEventListener('visibilitychange', sync)
+    reducedMotion.removeEventListener('change', sync)
+    path.style.removeProperty('animation-play-state')
+  }
+}
+
 export interface RouteGlyphProps extends EffortInput {
   route?: RouteData | null
   points?: RoutePoint[]
@@ -103,16 +138,7 @@ function RouteGlyphComponent({
       preserveAspectRatio="xMidYMid meet"
     >
       <rect width={width} height={height} rx="18" fill="var(--route-canvas)" />
-      {showGrid ? (
-        <g opacity="0.8">
-          {Array.from({ length: Math.floor(width / 24) + 1 }, (_, index) => (
-            <line key={`vx-${index}`} x1={index * 24} y1={0} x2={index * 24} y2={height} stroke="var(--route-grid)" strokeWidth="1" />
-          ))}
-          {Array.from({ length: Math.floor(height / 24) + 1 }, (_, index) => (
-            <line key={`hy-${index}`} x1={0} y1={index * 24} x2={width} y2={index * 24} stroke="var(--route-grid)" strokeWidth="1" />
-          ))}
-        </g>
-      ) : null}
+      {showGrid ? <RouteGrid width={width} height={height} /> : null}
 
       {ghostPaths.map((ghostPath, index) => (
         <path
@@ -129,7 +155,7 @@ function RouteGlyphComponent({
 
       {hasRoute ? (
         <>
-          {loop ? (
+          {animate && loop ? (
             <path
               d={path}
               fill="none"
@@ -137,7 +163,7 @@ function RouteGlyphComponent({
               strokeWidth={strokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity="0.1"
+              opacity="0.32"
               vectorEffect="non-scaling-stroke"
               className="route-glyph-loop-trail"
             />
@@ -150,13 +176,12 @@ function RouteGlyphComponent({
               strokeWidth={strokeWidth + 5}
               strokeLinecap="round"
               strokeLinejoin="round"
-              pathLength={1}
-              opacity="0.16"
+              opacity={animate && loop ? 0.08 : 0.16}
               vectorEffect="non-scaling-stroke"
-              className={animate && loop ? 'route-glyph-glow-loop' : undefined}
             />
           ) : null}
           <path
+            ref={animate && loop ? observePlayback : undefined}
             d={path}
             fill="none"
             stroke={routeColor}

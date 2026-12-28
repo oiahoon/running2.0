@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     
     // Build WHERE clause
     const conditions: string[] = []
-    const params: any[] = []
+    const params: Array<string | number> = []
     
     if (type?.length) {
       conditions.push(`type IN (${type.map(() => '?').join(',')})`)
@@ -61,6 +61,25 @@ export async function GET(request: NextRequest) {
     }
     
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+    const offset = (page - 1) * limit
+    const activityPage = `
+      FROM activities
+      ${whereClause}
+      ORDER BY start_date DESC
+      LIMIT ? OFFSET ?
+    `
+
+    // The gallery counts all recent records, including those without GPS.
+    // Keep the page boundary identical and send each polyline only once.
+    if (searchParams.get('view') === 'routes') {
+      const routeQuery = `
+        SELECT id, name, type, start_date, location_city, summary_polyline,
+               distance, moving_time, total_elevation_gain, average_speed, average_heartrate
+        ${activityPage}
+      `
+      const activities = summaryOnly ? [] : db.prepare(routeQuery).all(...params, limit, offset)
+      return NextResponse.json({ activities })
+    }
     
     const aggregateQuery = `
       SELECT
@@ -82,7 +101,6 @@ export async function GET(request: NextRequest) {
     const total = aggregateResult.total
     
     // Calculate pagination
-    const offset = (page - 1) * limit
     const totalPages = Math.ceil(total / limit)
     
     // Get activities
@@ -98,10 +116,7 @@ export async function GET(request: NextRequest) {
         summary_polyline, map_id,
         calories, average_cadence, average_power, weighted_average_power,
         source, created_at, updated_at, synced_at
-      FROM activities 
-      ${whereClause}
-      ORDER BY start_date DESC 
-      LIMIT ? OFFSET ?
+      ${activityPage}
     `
     
     const activities = summaryOnly ? [] : db.prepare(activitiesQuery).all(...params, limit, offset)
