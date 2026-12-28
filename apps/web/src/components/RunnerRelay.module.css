@@ -2,72 +2,52 @@
   position: relative;
   width: clamp(5.25rem, 23vw, 8.75rem);
   aspect-ratio: 3 / 4;
-  border-radius: 1rem;
-  touch-action: manipulation;
   flex-shrink: 0;
   user-select: none;
-  transition: transform 160ms ease;
 }
-.runner:focus-visible {
-  outline: 2px solid var(--route-green);
-  outline-offset: 2px;
-}
-.stride, .cheer {
-  display: block;
-  height: 100%;
-  width: 100%;
-  position: relative;
-}
-.runner img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 6px rgb(10 26 22 / 12%));
-}
-.cheer img + img {
+.still, .runner canvas {
   position: absolute;
   inset: 0;
-  visibility: hidden;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.badge {
+.still { filter: drop-shadow(0 6px 6px rgb(10 26 22 / 12%)); }
+.runner canvas { visibility: hidden; }
+.runner::before {
+  content: '';
+  position: absolute;
+  bottom: 1%;
+  left: 21%;
+  width: 58%;
+  height: 5%;
+  background: radial-gradient(ellipse, var(--text-muted), transparent 70%);
+  opacity: .22;
+}
+.playback {
   display: grid;
   place-items: center;
   position: absolute;
-  inset: auto auto 0 0;
-  color: var(--route-green);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 50%;
+  bottom: -.25rem;
+  left: -.5rem;
   width: 1.75rem;
   height: 1.75rem;
+  border-radius: 50%;
+  color: var(--text-muted);
+  transition: opacity 160ms ease;
+}
+.playback:hover, .playback:focus-visible {
+  color: var(--text-strong);
+  background-color: var(--surface-2);
+}
+.playback:focus-visible { outline: 2px solid var(--route-green); }
+@media (hover: hover) {
+  .runner:not(:hover) .playback[data-paused='false']:not(:focus-visible) { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .runner:hover { transform: translateY(-2px); }
-  .runner:active { transform: scale(0.96); }
-  .stride { animation: arrive 360ms cubic-bezier(.2,.7,.3,1); }
-  .cheer { animation: salute 420ms ease-out; }
-  /* Both poses share one camera. Swap complete frames after decode. */
-  .cheer:has(img[data-ready]) img:first-child,
-  .cheer img[data-ready] {
-    animation: reply 440ms steps(1) 110ms 2;
-  }
-  .cheer img[data-ready] { animation-name: gesture; }
-
+  .runner[data-ready='true'] .still { visibility: hidden; }
+  .runner[data-ready='true'] canvas { visibility: visible; }
 }
-@keyframes arrive {
-  from { opacity: 0; transform: translateX(-12%); }
-}
-@keyframes salute {
-  0% { opacity: 0.6; }
-  35% { transform: translateY(-6%); }
-  75% { transform: translateY(1%); }
-}
-
-@keyframes reply {
-  0% { visibility: visible; }
-  50%, 100% { visibility: hidden; }
-}
-@keyframes gesture {
-  0% { visibility: hidden; }
-  50%, 100% { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .playback { display: none; }
 }

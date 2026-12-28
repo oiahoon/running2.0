@@ -378,16 +378,15 @@ def light(location, energy, size, color):
     lamp.data.energy, lamp.data.size, lamp.data.color = energy, size, color
 
 
-def render(name, pose, options):
+def studio(samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
-    scene.cycles.samples = 16 if options.percent == 100 else 4
+    scene.cycles.samples = samples
     scene.cycles.max_bounces = 3
     scene.cycles.use_denoising = True
     scene.render.film_transparent = True
-    scene.render.resolution_x, scene.render.resolution_y = 480, 640
-    scene.render.resolution_percentage = options.percent
+    scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = 'WEBP'
     scene.render.image_settings.color_mode = 'RGBA'
     scene.render.image_settings.quality = 91
@@ -398,6 +397,13 @@ def render(name, pose, options):
     light((-4, -2, 2), 198, 4, (.841, .938, 1))
     light((0, -4, -2), 111, 5, (1, .83, .768))
     light((-2, 3, 5), 700, 3, (1, .848, .74))
+    return scene
+
+
+def render(name, pose, options):
+    scene = studio(16 if options.percent == 100 else 4)
+    scene.render.resolution_x, scene.render.resolution_y = 480, 640
+    scene.render.resolution_percentage = options.percent
     athlete = Athlete(name, pose).pose()
     athlete.build()
     angle = 14 if athlete.cheer else (70 if name in ('ume', 'nagi') else 53)

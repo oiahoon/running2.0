@@ -1,8 +1,6 @@
-// Original Blender cutouts. All poses share a transparent 3:4 frame.
-export const runners = ['sora', 'ume', 'nagi', 'mugi', 'rin'] as const
-export type Runner = typeof runners[number]
-export type Pose = 'run' | 'cheer' | 'reply'
-
-export function runnerImage(runner: Runner, pose: Pose) {
-  return `/assets/runners/relay/${runner}-${pose}.webp`
+// The dashboard and posters share one original athlete and camera.
+export const runner = {
+  run: '/assets/runners/motion/run.webp',
+  wave: '/assets/runners/motion/wave.webp',
+  motion: '/assets/runners/motion/stride.webp',
 }

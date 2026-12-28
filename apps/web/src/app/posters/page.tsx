@@ -6,7 +6,7 @@ import { type RouteActivity, routeActivityEffort, useRouteActivities } from '@/l
 import { RouteGlyph } from '@/components/routes'
 import { calculateRouteFingerprint } from '@/lib/routes'
 import { useI18n } from '@/lib/i18n'
-import { runnerImage, runners } from '@/lib/runnerMuses'
+import { runner } from '@/lib/runnerMuses'
 import { RunnerRelay } from '@/components/RunnerRelay'
 import { formatDuration } from '@/lib/database/models/Activity'
 
@@ -35,14 +35,6 @@ function formatPeriodLabel(key: string, mode: PosterMode, dateLocale: string, t:
   }
   const parsed = new Date(`${key}-01T00:00:00`)
   return parsed.toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })
-}
-
-function stableIndex(seed: string, length: number) {
-  let hash = 0
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0
-  }
-  return hash % length
 }
 
 function isWalkLikePeriod(items: RouteActivity[], averageSpeedMetersPerSecond: number) {
@@ -75,8 +67,7 @@ export default function PostersPage() {
         const meters = items.reduce((sum, item) => sum + (item.distance ?? 0), 0)
         const seconds = items.reduce((sum, item) => sum + (item.moving_time ?? 0), 0)
         const speed = seconds ? meters / seconds : items[0].average_speed ?? 0
-        const runner = runners[stableIndex(key, runners.length)]
-        const background = runnerImage(runner, isWalkLikePeriod(items, speed) ? 'cheer' : 'run')
+        const background = isWalkLikePeriod(items, speed) ? runner.wave : runner.run
         const shapes = items.map(item => ({ encodedPolyline: item.summary_polyline ?? undefined }))
         const fingerprints = shapes.map(shape => calculateRouteFingerprint(shape)).filter(Boolean)
         const complexity = fingerprints.reduce((sum, fp) => sum + (fp?.complexity ?? 0), 0)
@@ -97,7 +88,7 @@ export default function PostersPage() {
             <h1 className="section-title mt-2 text-[clamp(1.125rem,5.6vw,1.5rem)] sm:text-3xl lg:text-4xl">{t('posters.title')}</h1>
             <p className="section-subtitle">{t('posters.copy')}</p>
           </div>
-          <div className="sm:row-span-2"><RunnerRelay start="mugi" /></div>
+          <div className="sm:row-span-2"><RunnerRelay /></div>
           <div className="col-span-2 flex gap-2 sm:col-span-1">
             {(['month', 'week'] as const).map(option => (
               <button key={option} aria-pressed={mode === option} onClick={() => setMode(option)}
@@ -132,7 +123,7 @@ export default function PostersPage() {
                 <RouteGlyph route={period.shape} ghostRoutes={period.ghosts} effort={period.effort}
                   padding={30} strokeWidth={4} maxPoints={360} animate={false}
                   label={t('posters.routePosterLabel', { period: label })} />
-                <Image unoptimized src={period.background} alt="" width={480} height={640} loading="lazy"
+                <Image unoptimized src={period.background} alt="" width={720} height={960} loading="lazy"
                   className="pointer-events-none absolute bottom-2 right-1 h-[44%] w-auto object-contain opacity-[0.16] dark:opacity-20" />
               </div>
               <dl className="relative mt-5 grid grid-cols-[1fr_1fr_auto] gap-2 leading-snug">
